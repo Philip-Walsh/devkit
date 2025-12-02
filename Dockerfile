@@ -1,62 +1,39 @@
-FROM cgr.dev/chainguard/python:latest-dev AS builder
+FROM cgr.dev/chainguard/wolfi-base
 
-# Define version argument with default from setup.py
-ARG VERSION=1.0.3
-LABEL org.opencontainers.image.version="${VERSION}"
-
-# Set environment variables
-ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1 \
-    PIP_NO_CACHE_DIR=1
-
-# Set up application directory
 WORKDIR /app
 
-# Copy requirements first to leverage caching
-COPY requirements.txt .
+# Install system dependencies and security tools using apk (Wolfi)
+RUN apk update && apk add --no-cache \
+    python-3.11 \
+    py3-pip \
+    git \
+    docker-cli \
+    trivy \
+    syft \
+    cosign \
+    bash \
+    curl
 
-# Create a virtual environment and install dependencies
-RUN python -m venv /app/.venv && \
-    . /app/.venv/bin/activate && \
-    pip install --no-cache-dir -r requirements.txt
+# Install Poetry
+# Wolfi might not have poetry in apk, or it might be 'poetry'. 
+# Installing via pip is safe in Wolfi environment.
+ENV PATH="/app/venv/bin:$PATH"
+RUN python -m venv /app/venv && \
+    . /app/venv/bin/activate && \
+    pip install poetry
 
-# Use the minimal runtime image for the final stage
-FROM cgr.dev/chainguard/python:latest
+# Copy project files
+COPY pyproject.toml poetry.lock ./
+COPY devkit ./devkit
+COPY README.md ./
 
-# Set up non-root user
-USER nonroot:nonroot
-WORKDIR /app
+# Install dependencies
+RUN . /app/venv/bin/activate && \
+    poetry config virtualenvs.create false && \
+    poetry install --no-interaction --no-ansi
 
-# Set environment variables
-ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1 \
-    PATH="/app/.venv/bin:$PATH" \
-    VIRTUAL_ENV="/app/.venv" \
-    PYTHONPATH="/app"
-
-# Copy over virtual environment and application code
-COPY --from=builder --chown=nonroot:nonroot /app/.venv /app/.venv
-COPY --chown=nonroot:nonroot devkit/ /app/devkit/
-COPY --chown=nonroot:nonroot setup.py pyproject.toml README.md /app/
-
-# Add metadata
-ARG VERSION=1.0.3
-ARG BUILD_DATE
-ARG VCS_REF
-
-LABEL org.opencontainers.image.title="DevKit" \
-    org.opencontainers.image.description="Development workflow automation tool" \
-    org.opencontainers.image.version="${VERSION}" \
-    org.opencontainers.image.created="${BUILD_DATE}" \
-    org.opencontainers.image.authors="Philip Walsh <spaghetticodemedia@gmail.com>" \
-    org.opencontainers.image.url="https://github.com/Philip-Walsh/devkit" \
-    org.opencontainers.image.source="https://github.com/Philip-Walsh/devkit" \
-    org.opencontainers.image.revision="${VCS_REF}" \
-    org.opencontainers.image.licenses="MIT"
-
-# Define entrypoint and default command
-ENTRYPOINT ["python", "-m", "devkit.cli"]
-CMD ["--help"]
-
-# Define a simple health check
-HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 CMD python -m devkit.cli version current || exit 1 
+# Set entrypoint
+# We need to ensure venv is used. 
+# Since we can't easily activate in ENTRYPOINT without a shell script, 
+# we'll point directly to the binary in the venv.
+ENTRYPOINT ["/app/venv/bin/python", "-m", "devkit.cli.main"]

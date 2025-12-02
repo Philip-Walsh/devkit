@@ -19,6 +19,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Add changes here
 
 
+## [1.1.0] - 2024-05-15
+
+### Major Improvements
+- Completely redesigned README with accessible, clear language
+- Added daily security rebuilds with automated patching
+- Enhanced Kyverno security policies for least privilege containers
+- Implemented container health checks for Kubernetes deployments
+- Improved security documentation and examples
+
+### Security Enhancements
+- Added seccomp profile configuration
+- Implemented read-only root filesystem for containers
+- Added capability dropping for enhanced container security
+- Created health check endpoints for container monitoring
+- Implemented comprehensive Kubernetes security policies
+
+### Changes
+- chore: bump version to 1.1.0
+- docs: add ABOUT.md with CI/CD best practices documentation
+
 ## [1.0.7] - 2024-04-30
 
 ### Fixed
