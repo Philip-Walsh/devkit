@@ -7,7 +7,7 @@ DevKit simplifies secure container development by turning complex, multi-step se
 ### Installation
 
 ```bash
-# Install with pip
+# Install with pip (not yet published to PyPI)
 pip install git+https://github.com/Philip-Walsh/devkit.git
 
 # Or with Poetry
@@ -49,3 +49,7 @@ devkit push
 - [CI/CD Principles](docs/reference/about.md)
 - [Roadmap](docs/reference/roadmap.md)
 - [Changelog](docs/reference/changelog.md)
+
+## License
+
+MIT. See [LICENSE](LICENSE).
