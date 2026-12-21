@@ -8,14 +8,14 @@ packages = [{include = "devkit"}]
 
 [tool.poetry.dependencies]
 python = "^3.10"
-click = "^8.0.0"
+click = "^8.2.0"
 python-dotenv = "^1.2.1"
 
 [tool.poetry.group.dev.dependencies]
-pytest = "^7.0.0"
-black = "^23.0.0"
-isort = "^5.0.0"
-ruff = "^0.1.0"
+pytest = "^9.0.0"
+black = "^26.0.0"
+isort = "^9.0.0"
+ruff = "^0.17.0"
 
 [tool.poetry.scripts]
 devkit = "devkit.cli.main:cli"
