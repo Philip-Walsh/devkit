@@ -1,9 +1,10 @@
-import click
 import sys
-import subprocess
 from pathlib import Path
+
+import click
+
 from .utils import run_command
-from devkit.versioning import get_current_version
+
 
 @click.command()
 def format():
@@ -14,7 +15,7 @@ def format():
         ["isort", "."],
         ["ruff", "check", ".", "--fix"],
         # JS/TS formatting if npm exists
-        ["npm", "run", "format:all"]
+        ["npm", "run", "format:all"],
     ]
 
     for cmd in commands:
@@ -25,6 +26,7 @@ def format():
             sys.exit(1)
 
     click.echo("✅ All code formatting completed!")
+
 
 @click.command()
 def setup():
@@ -40,12 +42,12 @@ def setup():
     click.echo("Installing Python dependencies...")
     # Use poetry if available, else pip
     if Path("poetry.lock").exists() or Path("pyproject.toml").exists():
-         click.echo("Installing with Poetry...")
-         success, _ = run_command(["poetry", "install"])
+        click.echo("Installing with Poetry...")
+        success, _ = run_command(["poetry", "install"])
     else:
         pip_cmd = [".venv/bin/pip", "install", "-e", ".", "-r", "requirements.txt"]
         success, _ = run_command(pip_cmd)
-        
+
     if not success:
         click.echo("❌ Failed to install Python dependencies")
         sys.exit(1)
@@ -60,6 +62,7 @@ def setup():
 
     click.echo("✅ Development environment setup complete!")
     click.echo("Activate the virtual environment with 'source .venv/bin/activate'")
+
 
 @click.command()
 def status():
@@ -87,5 +90,5 @@ def status():
             click.echo("✅ package.json found")
         else:
             click.echo("❌ package.json not found")
-    except:
+    except FileNotFoundError:
         click.echo("❌ npm not installed")

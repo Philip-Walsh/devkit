@@ -1,11 +1,11 @@
-import click
 import subprocess
-import sys
-from typing import List, Optional, Tuple
+
+import click
+
 
 def run_command(
-    command: List[str], capture_output: bool = True, check: bool = True
-) -> Tuple[bool, Optional[str]]:
+    command: list[str], capture_output: bool = True, check: bool = True
+) -> tuple[bool, str | None]:
     """Run a shell command and return success status and output."""
     try:
         if capture_output:
