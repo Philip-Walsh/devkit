@@ -1,5 +1,7 @@
-import click
 import sys
+
+import click
+
 from devkit.versioning import (
     VersionBump,
     bump_version,
@@ -10,16 +12,19 @@ from devkit.versioning import (
     update_version_in_files,
 )
 
+
 @click.group()
 def version():
     """Version management commands"""
     pass
+
 
 @version.command()
 def current():
     """Show current version"""
     version = get_current_version()
     click.echo(f"Current version: {version}")
+
 
 @version.command()
 @click.argument("version_type", type=click.Choice(["major", "minor", "patch"]))
@@ -50,7 +55,7 @@ def bump(version_type, no_commit, no_tag, tag_message, push):
         if not commit_version_change(commit_message, bump_type):
             click.echo("❌ Failed to create version commit")
             sys.exit(1)
-        click.echo(f"✅ Created version commit")
+        click.echo("✅ Created version commit")
 
     # Create tag
     if not no_tag:
@@ -72,6 +77,7 @@ def bump(version_type, no_commit, no_tag, tag_message, push):
 
     click.echo(f"✅ Version bumped to {new_version}")
 
+
 @version.command()
 @click.argument("version")
 @click.option("--tag-message", help="Custom tag message")
@@ -80,8 +86,7 @@ def set(version, tag_message, push):
     """Set specific version"""
     # Validate version format
     if not version.replace(".", "").isdigit():
-        click.echo(
-            "❌ Invalid version format. Use semantic versioning (e.g., 1.2.3)")
+        click.echo("❌ Invalid version format. Use semantic versioning (e.g., 1.2.3)")
         sys.exit(1)
 
     # Get current version
@@ -97,7 +102,7 @@ def set(version, tag_message, push):
     if not commit_version_change(commit_message):
         click.echo("❌ Failed to create version commit")
         sys.exit(1)
-    click.echo(f"✅ Created version commit")
+    click.echo("✅ Created version commit")
 
     # Create tag
     tag_name = f"v{version}"

@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
 
+import json
 import os
 import subprocess
-import time
-import json
 import tempfile
-from typing import List, Optional, Dict, Tuple, Union
+import time
 
 from devkit.versioning import get_current_version
 
 
 class DockerError(Exception):
     """Exception raised for Docker-related errors"""
+
     pass
 
 
@@ -23,11 +23,7 @@ def check_docker_installed() -> bool:
         bool: True if Docker is installed, False otherwise
     """
     try:
-        subprocess.run(
-            ["docker", "--version"],
-            capture_output=True,
-            check=True
-        )
+        subprocess.run(["docker", "--version"], capture_output=True, check=True)
         return True
     except (subprocess.CalledProcessError, FileNotFoundError):
         return False
@@ -44,11 +40,7 @@ def check_tool_installed(tool_name: str) -> bool:
         bool: True if the tool is installed, False otherwise
     """
     try:
-        subprocess.run(
-            [tool_name, "--version"],
-            capture_output=True,
-            check=True
-        )
+        subprocess.run([tool_name, "--version"], capture_output=True, check=True)
         return True
     except (subprocess.CalledProcessError, FileNotFoundError):
         return False
@@ -57,10 +49,10 @@ def check_tool_installed(tool_name: str) -> bool:
 def build_docker_image(
     dockerfile_path: str = "Dockerfile",
     context_path: str = ".",
-    image_name: Optional[str] = None,
-    build_args: Optional[dict] = None,
+    image_name: str | None = None,
+    build_args: dict | None = None,
     cache: bool = True,
-    platform: Optional[str] = None,
+    platform: str | None = None,
 ) -> str:
     """
     Build a Docker image
@@ -121,13 +113,10 @@ def build_docker_image(
         subprocess.run(cmd, check=True)
         return image_name
     except subprocess.CalledProcessError as e:
-        raise DockerError(f"Docker build failed: {e}")
+        raise DockerError(f"Docker build failed: {e}") from e
 
 
-def tag_docker_image(
-    source_image: str,
-    target_tags: List[str]
-) -> List[str]:
+def tag_docker_image(source_image: str, target_tags: list[str]) -> list[str]:
     """
     Tag a Docker image with multiple tags
 
@@ -148,10 +137,7 @@ def tag_docker_image(
 
     for tag in target_tags:
         try:
-            subprocess.run(
-                ["docker", "tag", source_image, tag],
-                check=True
-            )
+            subprocess.run(["docker", "tag", source_image, tag], check=True)
             successful_tags.append(tag)
         except subprocess.CalledProcessError as e:
             print(f"Error tagging {source_image} as {tag}: {e}")
@@ -159,7 +145,7 @@ def tag_docker_image(
     return successful_tags
 
 
-def push_docker_image(tags: List[str]) -> List[str]:
+def push_docker_image(tags: list[str]) -> list[str]:
     """
     Push Docker images to a registry
 
@@ -179,10 +165,7 @@ def push_docker_image(tags: List[str]) -> List[str]:
 
     for tag in tags:
         try:
-            subprocess.run(
-                ["docker", "push", tag],
-                check=True
-            )
+            subprocess.run(["docker", "push", tag], check=True)
             successful_pushes.append(tag)
         except subprocess.CalledProcessError as e:
             print(f"Error pushing {tag}: {e}")
@@ -195,7 +178,7 @@ def generate_docker_tags(
     version: str,
     include_latest: bool = True,
     chainguard_tags: bool = False,
-) -> List[str]:
+) -> list[str]:
     """
     Generate Docker tags following best practices
 
@@ -209,13 +192,13 @@ def generate_docker_tags(
         List[str]: List of tags
     """
     # Split version into components
-    version_parts = version.split('.')
+    version_parts = version.split(".")
 
     # Generate tags
     tags = [
         f"{base_name}:{version}",  # Full version: org/name:1.2.3
         # Minor version: org/name:1.2
-        f"{base_name}:{version_parts[0]}.{version_parts[1]}"
+        f"{base_name}:{version_parts[0]}.{version_parts[1]}",
     ]
 
     # Add major version tag
@@ -233,8 +216,7 @@ def generate_docker_tags(
         # Commit hash tag if git is available
         try:
             git_hash = subprocess.check_output(
-                ["git", "rev-parse", "--short", "HEAD"],
-                text=True
+                ["git", "rev-parse", "--short", "HEAD"], text=True
             ).strip()
             # Git hash tag: org/name:a1b2c3d
             tags.append(f"{base_name}:{git_hash}")
@@ -244,7 +226,9 @@ def generate_docker_tags(
     return tags
 
 
-def test_docker_image(image_name: str, test_cmd: Optional[List[str]] = None) -> Tuple[bool, str]:
+def test_docker_image(
+    image_name: str, test_cmd: list[str] | None = None
+) -> tuple[bool, str]:
     """
     Test a Docker image by running it with a command
 
@@ -273,24 +257,22 @@ def test_docker_image(image_name: str, test_cmd: Optional[List[str]] = None) -> 
         cmd.extend(test_cmd)
 
     try:
-        result = subprocess.run(
-            cmd,
-            capture_output=True,
-            text=True,
-            check=True
-        )
+        result = subprocess.run(cmd, capture_output=True, text=True, check=True)
         return True, result.stdout.strip()
     except subprocess.CalledProcessError as e:
         # Try to stop and remove container in case it's still running
         try:
-            subprocess.run(["docker", "rm", "-f", container_name],
-                           check=False, capture_output=True)
-        except:
+            subprocess.run(
+                ["docker", "rm", "-f", container_name], check=False, capture_output=True
+            )
+        except OSError:
             pass
         return False, f"Error testing Docker image: {e.stderr}"
 
 
-def scan_docker_image(image_name: str, output_format: str = "text") -> Tuple[bool, Union[Dict, str]]:
+def scan_docker_image(
+    image_name: str, output_format: str = "text"
+) -> tuple[bool, dict | str]:
     """
     Scan Docker image for vulnerabilities using Trivy
 
@@ -306,10 +288,9 @@ def scan_docker_image(image_name: str, output_format: str = "text") -> Tuple[boo
 
     try:
         # Check if Trivy is installed
-        subprocess.run(["trivy", "--version"],
-                       capture_output=True, check=True)
-    except (subprocess.CalledProcessError, FileNotFoundError):
-        raise DockerError("Trivy is not installed or not in PATH")
+        subprocess.run(["trivy", "--version"], capture_output=True, check=True)
+    except (subprocess.CalledProcessError, FileNotFoundError) as e:
+        raise DockerError("Trivy is not installed or not in PATH") from e
 
     try:
         # Run Trivy scan
@@ -318,7 +299,7 @@ def scan_docker_image(image_name: str, output_format: str = "text") -> Tuple[boo
             ["trivy", "image", "--format", fmt, image_name],
             capture_output=True,
             text=True,
-            check=True
+            check=True,
         )
 
         # Parse results based on format
@@ -327,8 +308,13 @@ def scan_docker_image(image_name: str, output_format: str = "text") -> Tuple[boo
             scan_data = json.loads(result.stdout)
 
             # Extract vulnerability counts
-            vuln_counts = {"CRITICAL": 0, "HIGH": 0,
-                           "MEDIUM": 0, "LOW": 0, "UNKNOWN": 0}
+            vuln_counts = {
+                "CRITICAL": 0,
+                "HIGH": 0,
+                "MEDIUM": 0,
+                "LOW": 0,
+                "UNKNOWN": 0,
+            }
 
             for results in scan_data.get("Results", []):
                 for vuln in results.get("Vulnerabilities", []):
@@ -339,7 +325,7 @@ def scan_docker_image(image_name: str, output_format: str = "text") -> Tuple[boo
             # Determine success (no critical vulnerabilities)
             return vuln_counts["CRITICAL"] == 0, {
                 "vulnerability_counts": vuln_counts,
-                "raw_data": scan_data
+                "raw_data": scan_data,
             }
         else:
             # Simple parsing for text output
@@ -350,7 +336,9 @@ def scan_docker_image(image_name: str, output_format: str = "text") -> Tuple[boo
         return False, error_msg if output_format == "text" else {"error": error_msg}
 
 
-def generate_sbom(image_name: str, output_file: Optional[str] = None, format: str = "spdx-json") -> Tuple[bool, str]:
+def generate_sbom(
+    image_name: str, output_file: str | None = None, format: str = "spdx-json"
+) -> tuple[bool, str]:
     """
     Generate Software Bill of Materials (SBOM) for a Docker image
 
@@ -392,8 +380,7 @@ def generate_sbom(image_name: str, output_file: Optional[str] = None, format: st
                 result = subprocess.run(cmd, check=True)
                 return True, output_file
             else:
-                result = subprocess.run(
-                    cmd, capture_output=True, text=True, check=True)
+                result = subprocess.run(cmd, capture_output=True, text=True, check=True)
 
                 # Create a temporary file to store the SBOM
                 with tempfile.NamedTemporaryFile(suffix=".json", delete=False) as tmp:
@@ -406,10 +393,13 @@ def generate_sbom(image_name: str, output_file: Optional[str] = None, format: st
 
     # If no SBOM tools are available
     else:
-        return False, "No SBOM generation tools found. Please install syft or Docker Scout."
+        return (
+            False,
+            "No SBOM generation tools found. Please install syft or Docker Scout.",
+        )
 
 
-def sign_image(image_name: str, key_path: Optional[str] = None) -> Tuple[bool, str]:
+def sign_image(image_name: str, key_path: str | None = None) -> tuple[bool, str]:
     """
     Sign a Docker image using Cosign
 
@@ -430,19 +420,23 @@ def sign_image(image_name: str, key_path: Optional[str] = None) -> Tuple[bool, s
             if "GITHUB_ACTIONS" in os.environ:
                 cmd = ["cosign", "sign", image_name]
             else:
-                return False, "Keyless signing requires CI environment or explicit key path"
+                return (
+                    False,
+                    "Keyless signing requires CI environment or explicit key path",
+                )
         else:
             # Sign with key if provided
             cmd = ["cosign", "sign", "--key", key_path, image_name]
 
-        result = subprocess.run(
-            cmd, capture_output=True, text=True, check=True)
+        subprocess.run(cmd, capture_output=True, text=True, check=True)
         return True, "Image signed successfully"
     except subprocess.CalledProcessError as e:
         return False, f"Error signing image: {e.stderr}"
 
 
-def verify_image_signature(image_name: str, key_path: Optional[str] = None) -> Tuple[bool, str]:
+def verify_image_signature(
+    image_name: str, key_path: str | None = None
+) -> tuple[bool, str]:
     """
     Verify a Docker image signature
 
@@ -462,14 +456,13 @@ def verify_image_signature(image_name: str, key_path: Optional[str] = None) -> T
         else:
             cmd = ["cosign", "verify", image_name]
 
-        result = subprocess.run(
-            cmd, capture_output=True, text=True, check=True)
+        result = subprocess.run(cmd, capture_output=True, text=True, check=True)
         return True, result.stdout
     except subprocess.CalledProcessError as e:
         return False, f"Error verifying image signature: {e.stderr}"
 
 
-def check_kyverno_policy(k8s_manifest: str, policy_file: str) -> Tuple[bool, Dict]:
+def check_kyverno_policy(k8s_manifest: str, policy_file: str) -> tuple[bool, dict]:
     """
     Check Kubernetes manifest against Kyverno policy
 
@@ -484,10 +477,16 @@ def check_kyverno_policy(k8s_manifest: str, policy_file: str) -> Tuple[bool, Dic
         return False, {"error": "Kyverno CLI is not installed or not in PATH"}
 
     try:
-        cmd = ["kyverno", "test", k8s_manifest,
-               "--policy", policy_file, "--output", "json"]
-        result = subprocess.run(
-            cmd, capture_output=True, text=True, check=True)
+        cmd = [
+            "kyverno",
+            "test",
+            k8s_manifest,
+            "--policy",
+            policy_file,
+            "--output",
+            "json",
+        ]
+        result = subprocess.run(cmd, capture_output=True, text=True, check=True)
 
         try:
             policy_results = json.loads(result.stdout)
@@ -510,14 +509,14 @@ def check_kyverno_policy(k8s_manifest: str, policy_file: str) -> Tuple[bool, Dic
 def secure_pipeline(
     dockerfile_path: str = "Dockerfile",
     context_path: str = ".",
-    image_name: Optional[str] = None,
-    registry: Optional[str] = None,
-    build_args: Optional[dict] = None,
-    policy_files: Optional[List[str]] = None,
-    k8s_manifest: Optional[str] = None,
-    signing_key: Optional[str] = None,
-    push: bool = False
-) -> Dict:
+    image_name: str | None = None,
+    registry: str | None = None,
+    build_args: dict | None = None,
+    policy_files: list[str] | None = None,
+    k8s_manifest: str | None = None,
+    signing_key: str | None = None,
+    push: bool = False,
+) -> dict:
     """
     Run a complete secure CI/CD pipeline for Docker images
 
@@ -541,7 +540,7 @@ def secure_pipeline(
         "sbom": {"success": False, "output": None},
         "policy": {"success": False, "output": None},
         "sign": {"success": False, "output": None},
-        "push": {"success": False, "output": None}
+        "push": {"success": False, "output": None},
     }
 
     # 1. Build the image
@@ -551,18 +550,19 @@ def secure_pipeline(
             dockerfile_path=dockerfile_path,
             context_path=context_path,
             image_name=image_name,
-            build_args=build_args
+            build_args=build_args,
         )
         results["build"] = {"success": True, "output": built_image}
         print(f"✅ Image built: {built_image}")
     except Exception as e:
         results["build"] = {"success": False, "output": str(e)}
-        print(f"❌ Build failed: {str(e)}")
+        print(f"❌ Build failed: {e!s}")
         return results  # Stop if build fails
 
     # 2. Test the image
-    test_cmd = [
-        "--version"] if not image_name or "devkit" in image_name.lower() else None
+    test_cmd = (
+        ["--version"] if not image_name or "devkit" in image_name.lower() else None
+    )
     try:
         print("🧪 Testing the image...")
         test_success, test_output = test_docker_image(built_image, test_cmd)
@@ -574,14 +574,13 @@ def secure_pipeline(
         print(f"✅ Test passed: {test_output}")
     except Exception as e:
         results["test"] = {"success": False, "output": str(e)}
-        print(f"❌ Test failed: {str(e)}")
+        print(f"❌ Test failed: {e!s}")
         return results
 
     # 3. Scan for vulnerabilities
     try:
         print("🔍 Scanning for vulnerabilities...")
-        scan_success, scan_output = scan_docker_image(
-            built_image, output_format="json")
+        scan_success, scan_output = scan_docker_image(built_image, output_format="json")
         results["scan"] = {"success": scan_success, "output": scan_output}
         if not scan_success:
             print("⚠️ Vulnerability scan found critical issues:")
@@ -593,7 +592,7 @@ def secure_pipeline(
         print("✅ Vulnerability scan passed")
     except Exception as e:
         results["scan"] = {"success": False, "output": str(e)}
-        print(f"❌ Scan failed: {str(e)}")
+        print(f"❌ Scan failed: {e!s}")
 
     # 4. Generate SBOM
     try:
@@ -601,7 +600,8 @@ def secure_pipeline(
         sbom_dir = "sboms"
         os.makedirs(sbom_dir, exist_ok=True)
         output_file = os.path.join(
-            sbom_dir, f"{os.path.basename(built_image).replace(':', '-')}.sbom.json")
+            sbom_dir, f"{os.path.basename(built_image).replace(':', '-')}.sbom.json"
+        )
         sbom_success, sbom_output = generate_sbom(built_image, output_file)
         results["sbom"] = {"success": sbom_success, "output": sbom_output}
         if sbom_success:
@@ -610,7 +610,7 @@ def secure_pipeline(
             print(f"⚠️ SBOM generation warning: {sbom_output}")
     except Exception as e:
         results["sbom"] = {"success": False, "output": str(e)}
-        print(f"❌ SBOM generation failed: {str(e)}")
+        print(f"❌ SBOM generation failed: {e!s}")
 
     # 5. Check Kubernetes manifest against policies
     if policy_files and k8s_manifest:
@@ -621,24 +621,29 @@ def secure_pipeline(
 
             for policy_file in policy_files:
                 policy_success, policy_output = check_kyverno_policy(
-                    k8s_manifest, policy_file)
-                policy_results.append({
-                    "policy": policy_file,
-                    "success": policy_success,
-                    "output": policy_output
-                })
+                    k8s_manifest, policy_file
+                )
+                policy_results.append(
+                    {
+                        "policy": policy_file,
+                        "success": policy_success,
+                        "output": policy_output,
+                    }
+                )
                 if not policy_success:
                     overall_policy_success = False
 
             results["policy"] = {
-                "success": overall_policy_success, "output": policy_results}
+                "success": overall_policy_success,
+                "output": policy_results,
+            }
             if overall_policy_success:
                 print("✅ Policy compliance checks passed")
             else:
                 print("⚠️ Policy compliance checks failed")
         except Exception as e:
             results["policy"] = {"success": False, "output": str(e)}
-            print(f"❌ Policy check failed: {str(e)}")
+            print(f"❌ Policy check failed: {e!s}")
 
     # 6. Tag the image for registry if needed
     if registry:
@@ -647,12 +652,14 @@ def secure_pipeline(
         try:
             print("🏷️ Tagging images...")
             tagged_images = tag_docker_image(built_image, target_tags)
-            results["tag"] = {"success": len(
-                tagged_images) > 0, "output": tagged_images}
+            results["tag"] = {
+                "success": len(tagged_images) > 0,
+                "output": tagged_images,
+            }
             print(f"✅ Tagged {len(tagged_images)} images")
         except Exception as e:
             results["tag"] = {"success": False, "output": str(e)}
-            print(f"❌ Tagging failed: {str(e)}")
+            print(f"❌ Tagging failed: {e!s}")
             return results
 
         # 7. Sign the image
@@ -660,29 +667,29 @@ def secure_pipeline(
             print("🔏 Signing image...")
             if registry:
                 # Sign the full version tag
-                sign_success, sign_output = sign_image(
-                    target_tags[0], signing_key)
-                results["sign"] = {
-                    "success": sign_success, "output": sign_output}
+                sign_success, sign_output = sign_image(target_tags[0], signing_key)
+                results["sign"] = {"success": sign_success, "output": sign_output}
                 if sign_success:
                     print("✅ Image signed successfully")
                 else:
                     print(f"⚠️ Image signing warning: {sign_output}")
         except Exception as e:
             results["sign"] = {"success": False, "output": str(e)}
-            print(f"❌ Image signing failed: {str(e)}")
+            print(f"❌ Image signing failed: {e!s}")
 
         # 8. Push to registry if requested
         if push:
             try:
                 print("🚀 Pushing to registry...")
                 pushed_images = push_docker_image(target_tags)
-                results["push"] = {"success": len(
-                    pushed_images) > 0, "output": pushed_images}
+                results["push"] = {
+                    "success": len(pushed_images) > 0,
+                    "output": pushed_images,
+                }
                 print(f"✅ Pushed {len(pushed_images)} images to registry")
             except Exception as e:
                 results["push"] = {"success": False, "output": str(e)}
-                print(f"❌ Push failed: {str(e)}")
+                print(f"❌ Push failed: {e!s}")
 
     print("✅ Secure pipeline completed!")
     return results

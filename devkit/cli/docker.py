@@ -1,7 +1,8 @@
-import click
 import json
 import sys
 from pathlib import Path
+
+import click
 
 from devkit.versioning import get_current_version
 
@@ -20,6 +21,7 @@ try:
         test_docker_image,
         verify_image_signature,
     )
+
     DOCKER_AVAILABLE = True
 except ImportError:
     DOCKER_AVAILABLE = False
@@ -60,7 +62,7 @@ def build(dockerfile, context, name, no_cache, platform):
             context_path=context,
             image_name=name,
             cache=not no_cache,
-            platform=platform
+            platform=platform,
         )
 
         click.echo(f"✅ Built Docker image: {image_name}")
@@ -87,7 +89,7 @@ def tag(source_image, registry_path, push, no_latest, chainguard):
             registry_path,
             version,
             include_latest=not no_latest,
-            chainguard_tags=chainguard
+            chainguard_tags=chainguard,
         )
 
         click.echo(f"🔖 Tagging Docker image {source_image} with:")
@@ -129,7 +131,9 @@ def tag(source_image, registry_path, push, no_latest, chainguard):
 @click.option("--chainguard", is_flag=True, help="Include Chainguard-specific tags")
 @click.option("--platform", help="Target platform (e.g., linux/amd64)")
 @click.option("--test", is_flag=True, help="Test the image after building")
-def release(dockerfile, context, registry, no_cache, no_latest, push, chainguard, platform, test):
+def release(
+    dockerfile, context, registry, no_cache, no_latest, push, chainguard, platform, test
+):
     """Build, tag and optionally push Docker image"""
     try:
         # Get version
@@ -148,7 +152,7 @@ def release(dockerfile, context, registry, no_cache, no_latest, push, chainguard
             context_path=context,
             image_name=image_name,
             cache=not no_cache,
-            platform=platform
+            platform=platform,
         )
 
         click.echo(f"✅ Built Docker image: {built_image}")
@@ -160,22 +164,19 @@ def release(dockerfile, context, registry, no_cache, no_latest, push, chainguard
             if not success:
                 click.echo(f"❌ Docker image test failed: {output}")
                 sys.exit(1)
-            click.echo(f"✅ Docker image test passed")
+            click.echo("✅ Docker image test passed")
             click.echo(output)
 
         # Generate tags
         tags = generate_docker_tags(
-            registry,
-            version,
-            include_latest=not no_latest,
-            chainguard_tags=chainguard
+            registry, version, include_latest=not no_latest, chainguard_tags=chainguard
         )
 
         # Filter out the main tag which is already built
         tags = [tag for tag in tags if tag != built_image]
 
         if tags:
-            click.echo(f"🔖 Tagging Docker image with additional tags:")
+            click.echo("🔖 Tagging Docker image with additional tags:")
             for tag in tags:
                 click.echo(f"  - {tag}")
 
@@ -186,13 +187,12 @@ def release(dockerfile, context, registry, no_cache, no_latest, push, chainguard
                 click.echo("❌ Failed to tag any images")
                 sys.exit(1)
 
-            click.echo(
-                f"✅ Tagged {len(tagged_images)} additional Docker images")
+            click.echo(f"✅ Tagged {len(tagged_images)} additional Docker images")
 
         # Push images if requested
         if push:
             # Include the built image in the push
-            all_tags = [built_image] + tags
+            all_tags = [built_image, *tags]
 
             click.echo("🚀 Pushing images to registry...")
             pushed_images = push_docker_image(all_tags)
@@ -225,7 +225,7 @@ def test(image_name, command):
             click.echo(f"❌ Docker image test failed: {output}")
             sys.exit(1)
 
-        click.echo(f"✅ Docker image test passed")
+        click.echo("✅ Docker image test passed")
         click.echo(output)
     except DockerError as e:
         click.echo(f"❌ {e}")
@@ -234,16 +234,19 @@ def test(image_name, command):
 
 @docker.command()
 @click.argument("image_name")
-@click.option("--output", "-o", type=click.Choice(["text", "json"]), default="text",
-              help="Output format")
+@click.option(
+    "--output",
+    "-o",
+    type=click.Choice(["text", "json"]),
+    default="text",
+    help="Output format",
+)
 def scan(image_name, output):
     """Scan a Docker image for vulnerabilities"""
     try:
-        click.echo(
-            f"🔍 Scanning Docker image {image_name} for vulnerabilities...")
+        click.echo(f"🔍 Scanning Docker image {image_name} for vulnerabilities...")
 
-        success, scan_results = scan_docker_image(
-            image_name, output_format=output)
+        success, scan_results = scan_docker_image(image_name, output_format=output)
 
         if output == "json":
             # For JSON output, print the formatted result
@@ -266,9 +269,13 @@ def scan(image_name, output):
 @docker.command()
 @click.argument("image_name")
 @click.option("--output-file", "-o", help="Output file path for SBOM")
-@click.option("--format", "-f", default="spdx-json",
-              type=click.Choice(["spdx-json", "cyclonedx-json"]),
-              help="SBOM format")
+@click.option(
+    "--format",
+    "-f",
+    default="spdx-json",
+    type=click.Choice(["spdx-json", "cyclonedx-json"]),
+    help="SBOM format",
+)
 def sbom(image_name, output_file, format):
     """Generate SBOM for a Docker image"""
     try:
@@ -300,7 +307,7 @@ def sign(image_name, key):
             click.echo(f"❌ Image signing failed: {output}")
             sys.exit(1)
 
-        click.echo(f"✅ Image signed successfully")
+        click.echo("✅ Image signed successfully")
     except Exception as e:
         click.echo(f"❌ Error signing image: {e}")
         sys.exit(1)
@@ -320,7 +327,7 @@ def verify(image_name, key):
             click.echo(f"❌ Signature verification failed: {output}")
             sys.exit(1)
 
-        click.echo(f"✅ Signature verified successfully")
+        click.echo("✅ Signature verified successfully")
         click.echo(output)
     except Exception as e:
         click.echo(f"❌ Error verifying signature: {e}")
@@ -338,7 +345,18 @@ def verify(image_name, key):
 @click.option("--signing-key", help="Path to Cosign signing key")
 @click.option("--push", is_flag=True, help="Push to registry")
 @click.option("--json", "json_output", is_flag=True, help="Output results as JSON")
-def secure(dockerfile, context, name, registry, build_args, policy, k8s_manifest, signing_key, push, json_output):
+def secure(
+    dockerfile,
+    context,
+    name,
+    registry,
+    build_args,
+    policy,
+    k8s_manifest,
+    signing_key,
+    push,
+    json_output,
+):
     """Run a complete secure delivery pipeline"""
     try:
         # Parse build args if provided
@@ -369,7 +387,7 @@ def secure(dockerfile, context, name, registry, build_args, policy, k8s_manifest
             policy_files=policy_files,
             k8s_manifest=k8s_manifest,
             signing_key=signing_key,
-            push=push
+            push=push,
         )
 
         # Output results
@@ -389,5 +407,5 @@ def secure(dockerfile, context, name, registry, build_args, policy, k8s_manifest
 
         click.echo("✅ Secure delivery pipeline completed successfully!")
     except Exception as e:
-        click.echo(f"❌ Secure pipeline failed: {str(e)}")
+        click.echo(f"❌ Secure pipeline failed: {e!s}")
         sys.exit(1)

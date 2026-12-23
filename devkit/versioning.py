@@ -3,11 +3,11 @@
 import re
 import subprocess
 from enum import Enum
-from typing import Optional, Tuple
 
 
 class VersionBump(Enum):
     """Version bump types following semantic versioning"""
+
     MAJOR = "major"
     MINOR = "minor"
     PATCH = "patch"
@@ -22,12 +22,13 @@ def get_current_version() -> str:
     """
     try:
         from devkit import __version__
+
         return __version__
     except ImportError:
         return "0.0.0"
 
 
-def parse_semantic_version(version: str) -> Tuple[int, int, int]:
+def parse_semantic_version(version: str) -> tuple[int, int, int]:
     """
     Parse a semantic version string into its components
 
@@ -37,7 +38,7 @@ def parse_semantic_version(version: str) -> Tuple[int, int, int]:
     Returns:
         Tuple: (major, minor, patch) version numbers
     """
-    match = re.match(r'^(\d+)\.(\d+)\.(\d+)$', version)
+    match = re.match(r"^(\d+)\.(\d+)\.(\d+)$", version)
     if not match:
         raise ValueError(f"Invalid semantic version format: {version}")
 
@@ -79,27 +80,21 @@ def update_version_in_files(new_version: str) -> bool:
     """
     # Update in __init__.py
     try:
-        with open("devkit/__init__.py", "r") as f:
+        with open("devkit/__init__.py") as f:
             content = f.read()
 
         new_content = re.sub(
-            r'__version__\s*=\s*"[^"]+"',
-            f'__version__ = "{new_version}"',
-            content
+            r'__version__\s*=\s*"[^"]+"', f'__version__ = "{new_version}"', content
         )
 
         with open("devkit/__init__.py", "w") as f:
             f.write(new_content)
 
         # Update in setup.py
-        with open("setup.py", "r") as f:
+        with open("setup.py") as f:
             content = f.read()
 
-        new_content = re.sub(
-            r'version="[^"]+"',
-            f'version="{new_version}"',
-            content
-        )
+        new_content = re.sub(r'version="[^"]+"', f'version="{new_version}"', content)
 
         with open("setup.py", "w") as f:
             f.write(new_content)
@@ -110,7 +105,7 @@ def update_version_in_files(new_version: str) -> bool:
         return False
 
 
-def create_git_tag(version: str, message: Optional[str] = None) -> bool:
+def create_git_tag(version: str, message: str | None = None) -> bool:
     """
     Create a git tag for the current commit
 
@@ -124,12 +119,10 @@ def create_git_tag(version: str, message: Optional[str] = None) -> bool:
     tag = f"v{version}"
     try:
         if message:
-            subprocess.run(
-                ["git", "tag", "-a", tag, "-m", message], check=True)
+            subprocess.run(["git", "tag", "-a", tag, "-m", message], check=True)
         else:
             default_message = f"Release {tag}"
-            subprocess.run(["git", "tag", "-a", tag, "-m",
-                           default_message], check=True)
+            subprocess.run(["git", "tag", "-a", tag, "-m", default_message], check=True)
 
         return True
     except subprocess.CalledProcessError as e:
@@ -156,7 +149,7 @@ def push_git_tag(version: str) -> bool:
         return False
 
 
-def get_latest_git_tag() -> Optional[str]:
+def get_latest_git_tag() -> str | None:
     """
     Get the latest git tag (semver only)
 
@@ -168,13 +161,13 @@ def get_latest_git_tag() -> Optional[str]:
             ["git", "tag", "--sort=-v:refname"],
             capture_output=True,
             text=True,
-            check=True
+            check=True,
         )
 
-        tags = result.stdout.strip().split('\n')
+        tags = result.stdout.strip().split("\n")
         for tag in tags:
             # Match only semantic versioning tags
-            if re.match(r'^v\d+\.\d+\.\d+$', tag):
+            if re.match(r"^v\d+\.\d+\.\d+$", tag):
                 # Remove 'v' prefix
                 return tag[1:]
 
@@ -188,7 +181,7 @@ def commit_version_change(version: str, bump_type: VersionBump) -> bool:
     Commit version changes with proper conventional commit message
 
     Args:
-        version: New version 
+        version: New version
         bump_type: Type of version change
 
     Returns:
@@ -196,8 +189,7 @@ def commit_version_change(version: str, bump_type: VersionBump) -> bool:
     """
     try:
         # Stage the files
-        subprocess.run(
-            ["git", "add", "devkit/__init__.py", "setup.py"], check=True)
+        subprocess.run(["git", "add", "devkit/__init__.py", "setup.py"], check=True)
 
         # Create commit with conventional message
         message = f"chore(release): bump version to {version}"
